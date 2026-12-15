@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Catch the Falling Stars</title>
+<meta name="claude:search" content="An arcade game where you move a blue basket left and right to catch falling red stars. Each catch gives 10 points, you have 3 lives, the stars speed up as your score grows, and a Restart button appears at game over. Works with arrow keys, mouse or touch. Similar to classic catch-the-falling-objects games.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f2f2f2;--ink:#111;--btn:#e4e4e4;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#000;--ink:#fff;--btn:#ddd}}
+:root[data-theme="dark"]{--bg:#000;--ink:#fff;--btn:#ddd}
+html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--ink);font-family:Arial,Helvetica,sans-serif;display:flex;flex-direction:column;align-items:center;padding:12px}
+.wrap{width:100%;max-width:400px;touch-action:none}
+canvas{width:100%;display:block;background:#000;border:1px solid #444}
+.lbl{font-size:1.15rem;margin:8px 0 0;text-align:center}
+button{font:bold 1.1rem Arial,Helvetica,sans-serif;background:var(--btn);color:#111;border:1px solid #888;padding:8px 20px;margin-top:12px;cursor:pointer;display:none}
+button:focus-visible{outline:3px solid #4a90ff;outline-offset:2px}
+.credit{margin:18px 0 0;font-size:.9rem;opacity:.7}
+</style>
+</head>
+<body>
+<div class="wrap"><canvas id="c" width="400" height="600" aria-label="Game area"></canvas></div>
+<p class="lbl" id="score">Score: 0</p>
+<p class="lbl" id="lives">Lives: 3</p>
+<button id="restart">Restart Game</button>
+<p class="credit">Made by Abir 261</p>
+<script>
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+const scoreEl=document.getElementById('score'),livesEl=document.getElementById('lives'),btn=document.getElementById('restart');
+let bx,stars,speed,score,lives,running,lastSpeed,timer;
+function newGame(){
+  bx=170;stars=[];speed=10;score=0;lives=3;lastSpeed=0;running=true;
+  scoreEl.textContent='Score: 0';livesEl.textContent='Lives: 3';btn.style.display='none';
+  createStar();clearTimeout(timer);update();
+}
+function createStar(){stars.push({x:10+Math.floor(Math.random()*361),y:0})}
+function moveLeft(){if(running&&bx>0)bx-=20}
+function moveRight(){if(running&&bx+60<400)bx+=20}
+function draw(){
+  ctx.fillStyle='#000';ctx.fillRect(0,0,400,600);
+  ctx.fillStyle='blue';ctx.fillRect(bx,550,60,20);
+  ctx.strokeStyle='#fff';ctx.lineWidth=1;ctx.strokeRect(bx+.5,550.5,60,20);
+  for(const s of stars){
+    ctx.beginPath();ctx.arc(s.x+10,s.y+10,10,0,Math.PI*2);
+    ctx.fillStyle='red';ctx.fill();ctx.stroke();
+  }
+  if(!running){
+    ctx.textAlign='center';
+    ctx.fillStyle='red';ctx.font='bold 28px Arial';ctx.fillText('GAME OVER!',200,280);
+    ctx.fillStyle='#fff';ctx.font='18px Arial';ctx.fillText('Final Score: '+score,200,325);
+  }
+}
+function hit(s){return s.x<bx+60&&s.x+20>bx&&s.y<570&&s.y+20>550}
+function update(){
+  if(!running)return;
+  for(const s of stars.slice()){
+    s.y+=speed;
+    if(s.y+20>=600){
+      stars.splice(stars.indexOf(s),1);lives--;livesEl.textContent='Lives: '+lives;
+      if(lives<=0){endGame();return}
+    }else if(hit(s)){
+      stars.splice(stars.indexOf(s),1);score+=10;scoreEl.textContent='Score: '+score;
+      if(Math.floor(score/50)>lastSpeed){speed++;lastSpeed=Math.floor(score/50)}
+    }
+  }
+  if(Math.floor(Math.random()*20)===0)createStar();
+  draw();
+  if(running)timer=setTimeout(update,50);
+}
+function endGame(){running=false;draw();btn.style.display='inline-block'}
+addEventListener('keydown',e=>{
+  if(e.key==='ArrowLeft'){e.preventDefault();moveLeft();if(running)draw()}
+  if(e.key==='ArrowRight'){e.preventDefault();moveRight();if(running)draw()}
+});
+function dragTo(x){if(!running)return;const r=cv.getBoundingClientRect();bx=Math.max(0,Math.min(340,(x-r.left)/r.width*400-30));draw()}
+cv.addEventListener('pointermove',e=>dragTo(e.clientX));
+cv.addEventListener('pointerdown',e=>dragTo(e.clientX));
+btn.addEventListener('click',newGame);
+newGame();
+</script>
+</body>
+</html>
